@@ -1,16 +1,20 @@
 version: "3.9"
 
+# ============================================
+# BASE INFRASTRUCTURE - SHARED RABBITMQ
+# ============================================
+
 services:
   rabbitmq:
     image: rabbitmq:3.13-management
     container_name: rabbitmq-server
     restart: always
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-admin}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-password}
     ports:
       - "15672:15672" # Management UI
-      - "5672:5672" # AMQP port (optional, only if needed externally)
+      - "5672:5672" # AMQP port
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
       - rabbitmq_logs:/var/log/rabbitmq
@@ -22,87 +26,6 @@ services:
       timeout: 10s
       retries: 5
       start_period: 40s
-
-  api:
-    build:
-      context: ./api
-    container_name: haravan-api
-    restart: always
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
-    ports:
-      - "3000:3000" # Expose for Nginx reverse proxy
-    networks:
-      - app_network
-    env_file:
-      - .env
-    healthcheck:
-      test: [ "CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/health || exit 1" ]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 20s
-
-  worker_orders:
-    build: ./workers
-    container_name: haravan-worker-orders
-    restart: always
-    command: [ "node", "orders.js" ]
-    env_file: .env
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
-    networks:
-      - app_network
-
-  worker_products:
-    build: ./workers
-    container_name: haravan-worker-products
-    restart: always
-    command: [ "node", "products.js" ]
-    env_file: .env
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
-    networks:
-      - app_network
-
-  worker_customers:
-    build: ./workers
-    container_name: haravan-worker-customers
-    restart: always
-    command: [ "node", "customers.js" ]
-    env_file: .env
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
-    networks:
-      - app_network
-
-  worker_inventory:
-    build: ./workers
-    container_name: haravan-worker-inventory
-    restart: always
-    command: [ "node", "inventory.js" ]
-    env_file: .env
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
-    networks:
-      - app_network
-
-  worker_user:
-    build: ./workers
-    container_name: haravan-worker-user
-    restart: always
-    command: [ "node", "user.js" ]
-    env_file: .env
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
-    networks:
-      - app_network
 
 volumes:
   rabbitmq_data:

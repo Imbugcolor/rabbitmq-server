@@ -1,0 +1,87 @@
+version: "3.9"
+
+# ============================================
+# PRODUCTION ENVIRONMENT - Port 3001
+# ============================================
+
+services:
+  api_prod:
+    build:
+      context: ./api
+    container_name: prod-api
+    restart: always
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "3001:3000"
+    networks:
+      - app_network
+    env_file:
+      - .env.prod
+    healthcheck:
+      test: [ "CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/health || exit 1" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  worker_orders_prod:
+    build: ./workers
+    container_name: prod-worker-orders
+    restart: always
+    command: [ "node", "orders.js" ]
+    env_file: .env.prod
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app_network
+
+  worker_products_prod:
+    build: ./workers
+    container_name: prod-worker-products
+    restart: always
+    command: [ "node", "products.js" ]
+    env_file: .env.prod
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app_network
+
+  worker_customers_prod:
+    build: ./workers
+    container_name: prod-worker-customers
+    restart: always
+    command: [ "node", "customers.js" ]
+    env_file: .env.prod
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app_network
+
+  worker_inventory_prod:
+    build: ./workers
+    container_name: prod-worker-inventory
+    restart: always
+    command: [ "node", "inventory.js" ]
+    env_file: .env.prod
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app_network
+
+  worker_user_prod:
+    build: ./workers
+    container_name: prod-worker-user
+    restart: always
+    command: [ "node", "user.js" ]
+    env_file: .env.prod
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app_network
